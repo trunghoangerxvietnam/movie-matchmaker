@@ -110,11 +110,14 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
                         dragConstraints={{ left: 0, right: 0 }}
                         onDragEnd={handleDragEnd}
                         onTap={() => setSelectedMovie(currentMovie)}
+                        initial={{ scale: 0.95, opacity: 0.5, y: 16 }} // Start from background position
+                        animate={{ scale: 1, opacity: 1, y: 0 }}       // Animate to front
+                        transition={{ duration: 0.3 }}                 // Smooth transition
                         exit={exitX ? {
-                            x: exitX > 0 ? 500 : -500,
+                            x: exitX > 0 ? 800 : -800,                 // Fly further away
                             opacity: 0,
-                            rotate: exitX > 0 ? 20 : -20,
-                            transition: { duration: 0.2 }
+                            rotate: exitX > 0 ? 45 : -45,              // More rotation
+                            transition: { duration: 0.3 }
                         } : undefined}
                     />
                 </AnimatePresence>
