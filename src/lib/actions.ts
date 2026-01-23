@@ -12,6 +12,10 @@ export async function getMoviesByGenreAction(genreId: string, page = 1): Promise
     return await fetchMoviesByGenre(genreId, page);
 }
 
+export async function searchMoviesAction(query: string, page = 1): Promise<Movie[]> {
+    return await import("./tmdb").then(mod => mod.searchMovies(query, page));
+}
+
 export async function getMovieCreditsAction(movieId: number) {
     return await import("./tmdb").then(mod => mod.fetchMovieCredits(movieId));
 }

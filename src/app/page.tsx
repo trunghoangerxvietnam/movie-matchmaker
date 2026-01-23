@@ -3,10 +3,10 @@
 import { SwipeDeck } from "@/components/SwipeDeck";
 import { MOCK_MOVIES } from "@/lib/movies";
 import { TMDB_GENRES } from "@/lib/tmdb";
-import { getTrendingMoviesAction, getMoviesByGenreAction } from "@/lib/actions";
+import { getTrendingMoviesAction, getMoviesByGenreAction, searchMoviesAction } from "@/lib/actions";
 import { useEffect, useState } from "react";
 import { Movie } from "@/lib/movies";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 
 export default function Home() {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -84,7 +84,35 @@ export default function Home() {
           Movie Matchmaker
         </h1>
 
+        {/* Search Bar */}
+        <div className="w-full max-w-md px-4 relative z-30">
+            <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-pink-600 rounded-full blur opacity-25 group-hover:opacity-40 transition-opacity"></div>
+                <div className="relative flex items-center bg-gray-900/80 backdrop-blur-md rounded-full border border-gray-700/50 shadow-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/50 transition-all">
+                    <div className="pl-4 text-gray-400">
+                        <Search size={18} />
+                    </div>
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Tìm tên phim..."
+                        className="w-full bg-transparent border-none px-3 py-3 text-white placeholder-gray-500 focus:outline-none text-sm font-medium"
+                    />
+                    {searchQuery && (
+                        <button 
+                            onClick={clearSearch}
+                            className="pr-4 text-gray-500 hover:text-white transition-colors"
+                        >
+                            <X size={16} />
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+
         {/* Genre Filter */}
+        {!searchQuery && (
         {/* Genre Filter */}
         <div className="w-full max-w-4xl px-4 z-20">
           <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
@@ -150,6 +178,7 @@ export default function Home() {
             ))}
           </div>
         </div>
+        )}
       </header>
 
       <div className="flex-grow flex flex-col justify-center w-full max-w-4xl">
@@ -158,14 +187,19 @@ export default function Home() {
             <Loader2 className="w-10 h-10 animate-spin text-red-500 mb-4" />
             <p className="text-gray-500">Đang tải phim...</p>
           </div>
-        ) : (
+        ) : movies.length > 0 ? (
           <SwipeDeck movies={movies} onLoadMore={handleLoadMore} />
+        ) : (
+            <div className="text-center text-gray-400 p-8">
+                <p className="text-xl mb-2">😕 Không tìm thấy phim nào.</p>
+                <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm từ khóa khác xem sao?</button>
+            </div>
         )}
       </div>
 
       <footer className="w-full py-4 text-center text-gray-500 text-xs">
         <p>© 2026 Movie Matchmaker. All rights reserved.</p>
       </footer>
-    </main>
+    </main >
   );
 }

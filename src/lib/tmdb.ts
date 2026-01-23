@@ -86,6 +86,32 @@ export async function fetchMoviesByGenre(genreId: string, page = 1): Promise<Mov
     }
 }
 
+export async function searchMovies(query: string, page = 1): Promise<Movie[]> {
+    if (!TMDB_API_KEY) return [];
+
+    try {
+        const res = await fetch(
+            `${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=vi-VN&query=${encodeURIComponent(query)}&page=${page}`
+        );
+        const data = await res.json();
+
+        if (!data.results) return [];
+
+        return data.results.map((item: any) => ({
+            id: item.id,
+            title: item.title,
+            year: item.release_date ? new Date(item.release_date).getFullYear() : 0,
+            genre: mapGenres(item.genre_ids || []),
+            image: item.poster_path ? `${IMAGE_BASE_URL}${item.poster_path}` : "",
+            rating: item.vote_average ? parseFloat(item.vote_average.toFixed(1)) : 0,
+            summary: item.overview || "Chưa có tóm tắt tiếng Việt.",
+        }));
+    } catch (error) {
+        console.error("Error searching TMDB movies:", error);
+        return [];
+    }
+}
+
 export async function fetchMovieCredits(movieId: number): Promise<{ director: string, cast: { name: string, image: string, character: string }[] } | null> {
     if (!TMDB_API_KEY) return null;
 
