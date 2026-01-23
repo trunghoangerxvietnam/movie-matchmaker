@@ -17,36 +17,57 @@ export default function Home() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
-  // Load initial movies when genre changes
+  // Search State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Load movies (Initial, Genre change, or Search)
   useEffect(() => {
     async function loadMovies() {
       setLoading(true);
-      setPage(1); // Reset page
+      setPage(1);
       setHasMore(true);
 
       let data: Movie[] = [];
       try {
-        if (selectedGenre) {
+        if (debouncedQuery) {
+          // Search Mode
+          data = await searchMoviesAction(debouncedQuery, 1);
+        } else if (selectedGenre) {
+          // Genre Mode
           data = await getMoviesByGenreAction(selectedGenre.toString(), 1);
         } else {
+          // Unfiltered Mode (Popular)
           data = await getTrendingMoviesAction(1);
         }
       } catch (error) {
         console.error("Failed to fetch movies:", error);
       }
 
-      // Fallback to mock if API key missing (returns empty array)
+      // Fallback/Empty handling
       if (!data || data.length === 0) {
-        console.log("Using mock data as fallback");
-        setMovies(MOCK_MOVIES);
-        setHasMore(false); // No more mock data
+        if (debouncedQuery) {
+          setMovies([]);
+        } else {
+          console.log("Using mock data as fallback");
+          setMovies(MOCK_MOVIES);
+          setHasMore(false);
+        }
       } else {
         setMovies(data);
       }
       setLoading(false);
     }
     loadMovies();
-  }, [selectedGenre]);
+  }, [selectedGenre, debouncedQuery]);
 
   const handleLoadMore = async () => {
     if (!hasMore || loading) return;
@@ -55,7 +76,9 @@ export default function Home() {
     let newData: Movie[] = [];
 
     try {
-      if (selectedGenre) {
+      if (debouncedQuery) {
+        newData = await searchMoviesAction(debouncedQuery, nextPage);
+      } else if (selectedGenre) {
         newData = await getMoviesByGenreAction(selectedGenre.toString(), nextPage);
       } else {
         newData = await getTrendingMoviesAction(nextPage);
@@ -63,7 +86,6 @@ export default function Home() {
 
       if (newData && newData.length > 0) {
         setMovies((prev) => {
-          // Filter duplicates just in case
           const existingIds = new Set(prev.map(m => m.id));
           const uniqueNewMovies = newData.filter(m => !existingIds.has(m.id));
           return [...prev, ...uniqueNewMovies];
@@ -77,6 +99,11 @@ export default function Home() {
     }
   };
 
+  const clearSearch = () => {
+    setSearchQuery("");
+    setDebouncedQuery("");
+  };
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 bg-gray-950 text-white overflow-hidden">
       <header className="w-full py-4 text-center z-10 flex flex-col items-center gap-4">
@@ -86,98 +113,97 @@ export default function Home() {
 
         {/* Search Bar */}
         <div className="w-full max-w-md px-4 relative z-30">
-            <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-pink-600 rounded-full blur opacity-25 group-hover:opacity-40 transition-opacity"></div>
-                <div className="relative flex items-center bg-gray-900/80 backdrop-blur-md rounded-full border border-gray-700/50 shadow-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/50 transition-all">
-                    <div className="pl-4 text-gray-400">
-                        <Search size={18} />
-                    </div>
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Tìm tên phim..."
-                        className="w-full bg-transparent border-none px-3 py-3 text-white placeholder-gray-500 focus:outline-none text-sm font-medium"
-                    />
-                    {searchQuery && (
-                        <button 
-                            onClick={clearSearch}
-                            className="pr-4 text-gray-500 hover:text-white transition-colors"
-                        >
-                            <X size={16} />
-                        </button>
-                    )}
-                </div>
+          <div className="relative group">
+            <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-pink-600 rounded-full blur opacity-25 group-hover:opacity-40 transition-opacity"></div>
+            <div className="relative flex items-center bg-gray-900/80 backdrop-blur-md rounded-full border border-gray-700/50 shadow-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/50 transition-all">
+              <div className="pl-4 text-gray-400">
+                <Search size={18} />
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tên phim..."
+                className="w-full bg-transparent border-none px-3 py-3 text-white placeholder-gray-500 focus:outline-none text-sm font-medium"
+              />
+              {searchQuery && (
+                <button
+                  onClick={clearSearch}
+                  className="pr-4 text-gray-500 hover:text-white transition-colors"
+                >
+                  <X size={16} />
+                </button>
+              )}
             </div>
+          </div>
         </div>
 
         {/* Genre Filter */}
         {!searchQuery && (
-        {/* Genre Filter */}
-        <div className="w-full max-w-4xl px-4 z-20">
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
-            <button
-              onClick={() => setSelectedGenre(null)}
-              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${selectedGenre === null
-                ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/30 scale-105'
-                : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
-                }`}
-            >
-              🔥 Trending
-            </button>
-
-            {/* Featured Genres */}
-            {[28, 10749, 35, 27].map(id => {
-              const g = TMDB_GENRES.find(gen => gen.id === id);
-              if (!g) return null;
-              return (
-                <button
-                  key={g.id}
-                  onClick={() => setSelectedGenre(g.id)}
-                  className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${selectedGenre === g.id
-                    ? 'bg-white text-gray-900 shadow-lg scale-105'
-                    : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
-                    }`}
-                >
-                  {g.name}
-                </button>
-              );
-            })}
-
-            {/* Expand Toggle */}
-            <button
-              onClick={() => setIsGenreExpanded(!isGenreExpanded)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-1 ${isGenreExpanded ? 'bg-gray-700 text-white' : 'bg-gray-900/50 text-gray-400 hover:bg-gray-800 hover:text-white border border-gray-700/50 border-dashed'
-                }`}
-            >
-              {isGenreExpanded ? 'Thu gọn' : 'Xem thêm'}
-              <svg
-                width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                className={`transition-transform duration-300 ${isGenreExpanded ? 'rotate-180' : ''}`}
-              >
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
-          </div>
-
-          {/* Expandable Grid */}
-          <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 transition-all duration-500 ease-in-out overflow-hidden ${isGenreExpanded ? 'max-h-96 opacity-100 mb-6' : 'max-h-0 opacity-0'}`}>
-            {TMDB_GENRES.filter(g => ![28, 10749, 35, 27].includes(g.id)).map(genre => (
+          <div className="w-full max-w-4xl px-4 z-20">
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
               <button
-                key={genre.id}
-                onClick={() => {
-                  setSelectedGenre(genre.id);
-                }}
-                className={`px-4 py-2 rounded-lg text-sm text-left transition-colors ${selectedGenre === genre.id
-                  ? 'bg-white/10 text-white border-l-2 border-red-500'
-                  : 'bg-gray-900/40 text-gray-500 hover:bg-gray-800 hover:text-gray-300'
+                onClick={() => setSelectedGenre(null)}
+                className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${selectedGenre === null
+                  ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/30 scale-105'
+                  : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
                   }`}
               >
-                {genre.name}
+                🔥 Trending
               </button>
-            ))}
+
+              {/* Featured Genres */}
+              {[28, 10749, 35, 27].map(id => {
+                const g = TMDB_GENRES.find(gen => gen.id === id);
+                if (!g) return null;
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => setSelectedGenre(g.id)}
+                    className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${selectedGenre === g.id
+                      ? 'bg-white text-gray-900 shadow-lg scale-105'
+                      : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
+                      }`}
+                  >
+                    {g.name}
+                  </button>
+                );
+              })}
+
+              {/* Expand Toggle */}
+              <button
+                onClick={() => setIsGenreExpanded(!isGenreExpanded)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-1 ${isGenreExpanded ? 'bg-gray-700 text-white' : 'bg-gray-900/50 text-gray-400 hover:bg-gray-800 hover:text-white border border-gray-700/50 border-dashed'
+                  }`}
+              >
+                {isGenreExpanded ? 'Thu gọn' : 'Xem thêm'}
+                <svg
+                  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  className={`transition-transform duration-300 ${isGenreExpanded ? 'rotate-180' : ''}`}
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Expandable Grid */}
+            <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 transition-all duration-500 ease-in-out overflow-hidden ${isGenreExpanded ? 'max-h-96 opacity-100 mb-6' : 'max-h-0 opacity-0'}`}>
+              {TMDB_GENRES.filter(g => ![28, 10749, 35, 27].includes(g.id)).map(genre => (
+                <button
+                  key={genre.id}
+                  onClick={() => {
+                    setSelectedGenre(genre.id);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-sm text-left transition-colors ${selectedGenre === genre.id
+                    ? 'bg-white/10 text-white border-l-2 border-red-500'
+                    : 'bg-gray-900/40 text-gray-500 hover:bg-gray-800 hover:text-gray-300'
+                    }`}
+                >
+                  {genre.name}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
         )}
       </header>
 
@@ -190,10 +216,10 @@ export default function Home() {
         ) : movies.length > 0 ? (
           <SwipeDeck movies={movies} onLoadMore={handleLoadMore} />
         ) : (
-            <div className="text-center text-gray-400 p-8">
-                <p className="text-xl mb-2">😕 Không tìm thấy phim nào.</p>
-                <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm từ khóa khác xem sao?</button>
-            </div>
+          <div className="text-center text-gray-400 p-8">
+            <p className="text-xl mb-2">😕 Không tìm thấy phim nào.</p>
+            <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm từ khóa khác xem sao?</button>
+          </div>
         )}
       </div>
 
