@@ -31,7 +31,7 @@ export default function WatchlistPage() {
     }, [watchlist, sortBy]);
 
     return (
-        <main className="min-h-screen p-8 bg-gray-950 text-white">
+        <main className="min-h-screen px-8 pb-8 pt-24 bg-gray-950 text-white">
             <header className="mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent mb-2">
