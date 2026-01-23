@@ -56,6 +56,9 @@ export function Auth() {
                 const { error } = await supabase.auth.signUp({
                     email,
                     password,
+                    options: {
+                        emailRedirectTo: `${window.location.origin}/`,
+                    },
                 });
                 if (error) throw error;
                 setMessage("Kiểm tra email để xác nhận đăng ký!");
