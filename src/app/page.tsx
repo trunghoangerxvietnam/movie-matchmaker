@@ -42,6 +42,32 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  // Calculate favorite genre from watchlist
+  const getFavoriteGenreId = () => {
+    if (watchlistRef.current.length === 0) return null;
+
+    const genreCounts: Record<string, number> = {};
+    watchlistRef.current.forEach(movie => {
+      movie.genre.forEach(gName => {
+        genreCounts[gName] = (genreCounts[gName] || 0) + 1;
+      });
+    });
+
+    // Find genre name with max count
+    let maxCount = 0;
+    let favGenreName = "";
+    Object.entries(genreCounts).forEach(([name, count]) => {
+      if (count > maxCount) {
+        maxCount = count;
+        favGenreName = name;
+      }
+    });
+
+    // Map back to ID
+    const genreObj = TMDB_GENRES.find(g => g.name === favGenreName);
+    return genreObj ? genreObj.id : null;
+  };
+
   // Load movies (Initial, Filter change, or Search)
   useEffect(() => {
     async function loadMovies() {
@@ -49,10 +75,24 @@ export default function Home() {
       setHasMore(true);
 
       let pageNum = 1;
-      // Randomize start page (1-5) ONLY for default view (Popular, no filters)
+      let genreToFetch = selectedGenre?.toString(); // Default to selected filter
+
+      // Smart Randomization Logic (Only applies when browsing Popular/Default view)
       if (!debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc') {
-        pageNum = Math.floor(Math.random() * 5) + 1;
+        // 1. Widen the random range (1-20) for more variety
+        pageNum = Math.floor(Math.random() * 20) + 1;
+
+        // 2. Personalization: 70% chance to fetch based on favorite genre
+        const favGenreId = getFavoriteGenreId();
+        if (favGenreId && Math.random() < 0.7) {
+          console.log("🎯 Smart Recommendation: Prioritizing genre", favGenreId);
+          genreToFetch = favGenreId.toString();
+        }
+      } else {
+        // Normal pagination for other modes
+        pageNum = 1; // Reset to page 1 for specific filters
       }
+
       setPage(pageNum);
 
       let data: Movie[] = [];
@@ -66,7 +106,7 @@ export default function Home() {
             pageNum,
             sortBy,
             year || undefined,
-            selectedGenre?.toString()
+            genreToFetch
           );
         }
       } catch (error) {
@@ -100,6 +140,18 @@ export default function Home() {
     const nextPage = page + 1;
     let newData: Movie[] = [];
 
+    // Determine if we are in "Smart Mode" (no filters) to keep recommending
+    const isSmartMode = !debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc';
+    let genreToFetch = selectedGenre?.toString();
+
+    if (isSmartMode) {
+      const favGenreId = getFavoriteGenreId();
+      // Maintain the same personalization strategy for load more
+      if (favGenreId && Math.random() < 0.7) {
+        genreToFetch = favGenreId.toString();
+      }
+    }
+
     try {
       if (debouncedQuery) {
         newData = await searchMoviesAction(debouncedQuery, nextPage);
@@ -108,7 +160,7 @@ export default function Home() {
           nextPage,
           sortBy,
           year || undefined,
-          selectedGenre?.toString()
+          genreToFetch
         );
       }
 
@@ -184,8 +236,8 @@ export default function Home() {
               <button
                 onClick={() => setSortBy(prev => prev === 'popularity.desc' ? 'vote_average.desc' : 'popularity.desc')}
                 className={`px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all ${sortBy === 'vote_average.desc'
-                  ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
-                  : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                    ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
                   }`}
               >
                 <Star size={14} fill={sortBy === 'vote_average.desc' ? "black" : "none"} />
@@ -288,7 +340,7 @@ export default function Home() {
         ) : (
           <div className="text-center text-gray-400 p-8">
             <p className="text-xl mb-2">😕 Không tìm thấy phim nào.</p>
-            <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm mã từ khóa khác xem sao?</button>
+            <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm từ khóa khác xem sao?</button>
           </div>
         )}
       </div>
