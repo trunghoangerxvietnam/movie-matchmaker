@@ -41,9 +41,19 @@ export default function WatchlistPage() {
                 <div className="flex flex-col gap-6">
                     {/* Top Row: Title & Back Link */}
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent">
-                            {activeTab === "watchlist" ? "Phim Đã Lưu" : "Phim Đã Ẩn"}
-                        </h1>
+                        <div className="flex items-center gap-3">
+                            <div className="relative w-10 h-10 md:w-14 md:h-14 drop-shadow-[0_0_15px_rgba(236,72,153,0.5)]">
+                                <Image
+                                    src="/logo.png"
+                                    alt="Logo"
+                                    fill
+                                    className="object-contain"
+                                />
+                            </div>
+                            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent">
+                                {activeTab === "watchlist" ? "Phim Đã Lưu" : "Phim Đã Ẩn"}
+                            </h1>
+                        </div>
                         <Link
                             href="/"
                             className="text-gray-400 hover:text-white underline underline-offset-4 transition-colors text-sm flex items-center gap-1 w-fit"
@@ -246,8 +256,8 @@ export default function WatchlistPage() {
                                                 }
                                             }}
                                             className={`p-2 rounded-full transition-colors border border-transparent ${activeTab === "watchlist"
-                                                    ? "text-gray-500 hover:text-red-500 hover:bg-red-500/10 hover:border-red-500/20"
-                                                    : "text-gray-500 hover:text-green-500 hover:bg-green-500/10 hover:border-green-500/20"
+                                                ? "text-gray-500 hover:text-red-500 hover:bg-red-500/10 hover:border-red-500/20"
+                                                : "text-gray-500 hover:text-green-500 hover:bg-green-500/10 hover:border-green-500/20"
                                                 }`}
                                             title={activeTab === "watchlist" ? "Xóa" : "Bỏ ẩn"}
                                         >

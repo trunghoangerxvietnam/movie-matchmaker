@@ -8,6 +8,7 @@ import { useEffect, useState, useRef } from "react";
 import { Movie } from "@/lib/movies";
 import { Loader2, Search, X, Star, Calendar } from "lucide-react";
 import { useWatchlist } from "@/components/WatchlistContext";
+import Image from "next/image";
 
 export default function Home() {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -218,9 +219,19 @@ export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 bg-gray-950 text-white overflow-hidden">
       <header className="w-full py-4 text-center z-10 flex flex-col items-center gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent transform hover:scale-105 transition-transform cursor-default">
-          Góc Phim Hay
-        </h1>
+        <div className="flex items-center gap-3 transform hover:scale-105 transition-transform cursor-default">
+          <div className="relative w-12 h-12 md:w-16 md:h-16 drop-shadow-[0_0_15px_rgba(236,72,153,0.5)]">
+            <Image
+              src="/logo.png"
+              alt="Logo"
+              fill
+              className="object-contain"
+            />
+          </div>
+          <h1 className="text-3xl md:text-5xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent">
+            Góc Phim Hay
+          </h1>
+        </div>
 
         {/* Search Bar */}
         <div className="w-full max-w-md px-4 relative z-30">
@@ -259,8 +270,8 @@ export default function Home() {
               <button
                 onClick={() => setSortBy(prev => prev === 'popularity.desc' ? 'vote_average.desc' : 'popularity.desc')}
                 className={`px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all ${sortBy === 'vote_average.desc'
-                    ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
-                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                  ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
+                  : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
                   }`}
               >
                 <Star size={14} fill={sortBy === 'vote_average.desc' ? "black" : "none"} />
