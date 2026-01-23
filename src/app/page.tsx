@@ -4,9 +4,10 @@ import { SwipeDeck } from "@/components/SwipeDeck";
 import { MOCK_MOVIES } from "@/lib/movies";
 import { TMDB_GENRES } from "@/lib/tmdb";
 import { getTrendingMoviesAction, getMoviesByGenreAction, searchMoviesAction, discoverMoviesAction } from "@/lib/actions";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Movie } from "@/lib/movies";
 import { Loader2, Search, X, Star, Calendar } from "lucide-react";
+import { useWatchlist } from "@/components/WatchlistContext";
 
 export default function Home() {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -21,9 +22,17 @@ export default function Home() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
-  // Search State
+  // Watchlist & Search State
+  const { watchlist } = useWatchlist();
+  const watchlistRef = useRef(watchlist); // Ref to access latest watchlist without triggering effects
+
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  // Keep ref synced
+  useEffect(() => {
+    watchlistRef.current = watchlist;
+  }, [watchlist]);
 
   // Debounce search input
   useEffect(() => {
@@ -41,7 +50,6 @@ export default function Home() {
 
       let pageNum = 1;
       // Randomize start page (1-5) ONLY for default view (Popular, no filters)
-      // This ensures "Freshness" on every visit
       if (!debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc') {
         pageNum = Math.floor(Math.random() * 5) + 1;
       }
@@ -53,7 +61,7 @@ export default function Home() {
           // Search Mode takes priority
           data = await searchMoviesAction(debouncedQuery, 1);
         } else {
-          // Discover Mode (covers Popular, Top Rated, Genre, Year)
+          // Discover Mode
           data = await discoverMoviesAction(
             pageNum,
             sortBy,
@@ -75,7 +83,10 @@ export default function Home() {
           setHasMore(false);
         }
       } else {
-        setMovies(data);
+        // Filter out movies already in watchlist
+        const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
+        const filteredData = data.filter(m => !watchlistIds.has(m.id));
+        setMovies(filteredData);
       }
       setLoading(false);
     }
@@ -103,7 +114,11 @@ export default function Home() {
       if (newData && newData.length > 0) {
         setMovies((prev) => {
           const existingIds = new Set(prev.map(m => m.id));
-          const uniqueNewMovies = newData.filter(m => !existingIds.has(m.id));
+          const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
+
+          const uniqueNewMovies = newData.filter(m =>
+            !existingIds.has(m.id) && !watchlistIds.has(m.id)
+          );
           return [...prev, ...uniqueNewMovies];
         });
         setPage(nextPage);
