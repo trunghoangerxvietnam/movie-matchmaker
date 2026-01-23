@@ -3,7 +3,7 @@
 import { SwipeDeck } from "@/components/SwipeDeck";
 import { MOCK_MOVIES } from "@/lib/movies";
 import { TMDB_GENRES } from "@/lib/tmdb";
-import { getTrendingMoviesAction, getMoviesByGenreAction, searchMoviesAction, discoverMoviesAction } from "@/lib/actions";
+import { searchMoviesAction, discoverMoviesAction } from "@/lib/actions";
 import { useEffect, useState, useRef } from "react";
 import { Movie } from "@/lib/movies";
 import { Loader2, Search, X, Star, Calendar } from "lucide-react";
@@ -84,21 +84,31 @@ export default function Home() {
 
       let pageNum = 1;
       let genreToFetch = selectedGenre?.toString();
-      let shouldShuffle = false;
+      let shouldShuffle = true; // ALWAYS shuffle for discovery to ensure randomness
 
-      // Smart Randomization Logic (Only applies when browsing Popular/Default view)
-      if (!debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc') {
-        // 1. Widen the random range (1-20)
-        pageNum = Math.floor(Math.random() * 20) + 1;
-        shouldShuffle = true; // Enable shuffling for discovery mode
+      if (!debouncedQuery) {
+        // DISCOVERY MODE (Default, Genre, or Year)
 
-        // 2. Personalization
-        const favGenreId = getFavoriteGenreId();
-        if (favGenreId && Math.random() < 0.7) {
-          console.log("🎯 Smart Recommendation: Prioritizing genre", favGenreId);
-          genreToFetch = favGenreId.toString();
+        // 1. Randomize Page Number
+        if (!selectedGenre && !year && sortBy === 'popularity.desc') {
+          // Broad discovery: Page 1-20
+          pageNum = Math.floor(Math.random() * 20) + 1;
+        } else {
+          // Specific filter: Page 1-5 (To keep it relevant but varied)
+          pageNum = Math.floor(Math.random() * 5) + 1;
+        }
+
+        // 2. Personalization (Only if no specific genre selected)
+        if (!selectedGenre) {
+          const favGenreId = getFavoriteGenreId();
+          if (favGenreId && Math.random() < 0.7) {
+            // console.log("🎯 Smart Recommendation: Prioritizing genre", favGenreId);
+            genreToFetch = favGenreId.toString();
+          }
         }
       } else {
+        // SEARCH MODE
+        shouldShuffle = false; // Keep search results in relevance order
         pageNum = 1;
       }
 
@@ -132,7 +142,7 @@ export default function Home() {
         const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
         let filteredData = data.filter(m => !watchlistIds.has(m.id));
 
-        // Shuffle the results if in random discovery mode
+        // Shuffle the results
         if (shouldShuffle) {
           filteredData = shuffleArray(filteredData);
         }
@@ -149,10 +159,10 @@ export default function Home() {
 
     const nextPage = page + 1;
     let newData: Movie[] = [];
+    const isDiscovery = !debouncedQuery;
 
-    const isSmartMode = !debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc';
     let genreToFetch = selectedGenre?.toString();
-    if (isSmartMode) {
+    if (isDiscovery && !selectedGenre) {
       const favGenreId = getFavoriteGenreId();
       if (favGenreId && Math.random() < 0.7) {
         genreToFetch = favGenreId.toString();
@@ -180,8 +190,8 @@ export default function Home() {
             !existingIds.has(m.id) && !watchlistIds.has(m.id)
           );
 
-          // Shuffle new batch too if in smart mode
-          if (isSmartMode) {
+          // Shuffle new batch too if discovery
+          if (isDiscovery) {
             uniqueNewMovies = shuffleArray(uniqueNewMovies);
           }
 
