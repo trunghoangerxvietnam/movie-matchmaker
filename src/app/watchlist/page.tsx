@@ -1,7 +1,7 @@
 "use client";
 
 import { useWatchlist } from "@/components/WatchlistContext";
-import { Trash2, LayoutGrid, List as ListIcon, Star, ArrowUpDown } from "lucide-react";
+import { Trash2, LayoutGrid, List as ListIcon, Star, ArrowUpDown, EyeOff, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useMemo } from "react";
@@ -9,15 +9,19 @@ import { Movie } from "@/lib/movies";
 import { MovieDetails } from "@/components/MovieDetails";
 
 type SortOption = "added" | "title" | "year" | "rating";
+type ListType = "watchlist" | "hidden";
 
 export default function WatchlistPage() {
-    const { watchlist, removeFromWatchlist } = useWatchlist();
+    const { watchlist, hiddenMovies, removeFromWatchlist, unhideMovie } = useWatchlist();
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
     const [sortBy, setSortBy] = useState<SortOption>("added");
+    const [activeTab, setActiveTab] = useState<ListType>("watchlist");
 
-    const sortedWatchlist = useMemo(() => {
-        const list = [...watchlist];
+    const activeList = activeTab === "watchlist" ? watchlist : hiddenMovies;
+
+    const sortedList = useMemo(() => {
+        const list = [...activeList];
         switch (sortBy) {
             case "title":
                 return list.sort((a, b) => a.title.localeCompare(b.title));
@@ -28,74 +32,99 @@ export default function WatchlistPage() {
             default:
                 return list; // Keep original order (added order)
         }
-    }, [watchlist, sortBy]);
+    }, [activeList, sortBy]);
 
     return (
         <main className="min-h-screen px-8 pb-8 pt-24 bg-gray-950 text-white">
             <header className="mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent mb-2">
-                        Danh sách Phim của bạn
+                <div className="flex flex-col gap-2">
+                    <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent">
+                        {activeTab === "watchlist" ? "Danh sách Phim của bạn" : "Danh sách Đã ẩn"}
                     </h1>
-                    <Link
-                        href="/"
-                        className="text-gray-400 hover:text-white underline underline-offset-4 transition-colors text-sm"
-                    >
-                        &larr; Quay lại chọn phim
-                    </Link>
+                    <div className="flex items-center gap-4">
+                        <Link
+                            href="/"
+                            className="text-gray-400 hover:text-white underline underline-offset-4 transition-colors text-sm"
+                        >
+                            &larr; Quay lại chọn phim
+                        </Link>
+                    </div>
                 </div>
 
-                {watchlist.length > 0 && (
-                    <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        {/* Sort Dropdown */}
-                        <div className="flex items-center gap-2 bg-gray-900 px-3 py-2 rounded-lg border border-gray-800">
-                            <ArrowUpDown size={16} className="text-gray-500" />
-                            <select
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                                className="bg-transparent text-sm text-gray-300 outline-none cursor-pointer hover:text-white appearance-none pr-2"
-                            >
-                                <option value="added" className="bg-gray-900">Mới thêm</option>
-                                <option value="title" className="bg-gray-900">Tên phim (A-Z)</option>
-                                <option value="year" className="bg-gray-900">Năm (Mới nhất)</option>
-                                <option value="rating" className="bg-gray-900">Đánh giá (Cao nhất)</option>
-                            </select>
-                        </div>
-
-                        {/* View Toggle */}
-                        <div className="flex bg-gray-900 rounded-lg p-1 border border-gray-800">
-                            <button
-                                onClick={() => setViewMode("grid")}
-                                className={`p-2 rounded-md transition-all ${viewMode === "grid" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
-                            >
-                                <LayoutGrid size={20} />
-                            </button>
-                            <button
-                                onClick={() => setViewMode("list")}
-                                className={`p-2 rounded-md transition-all ${viewMode === "list" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
-                            >
-                                <ListIcon size={20} />
-                            </button>
-                        </div>
+                <div className="flex flex-col sm:flex-row gap-3 items-center">
+                    {/* Tab Switcher */}
+                    <div className="bg-gray-900 p-1 rounded-lg border border-gray-800 flex">
+                        <button
+                            onClick={() => setActiveTab("watchlist")}
+                            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'watchlist' ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            Tủ Phim
+                        </button>
+                        <button
+                            onClick={() => setActiveTab("hidden")}
+                            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2 ${activeTab === 'hidden' ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            <EyeOff size={16} />
+                            Đã ẩn
+                        </button>
                     </div>
-                )}
+
+                    {activeList.length > 0 && (
+                        <>
+                            {/* Sort Dropdown */}
+                            <div className="flex items-center gap-2 bg-gray-900 px-3 py-2 rounded-lg border border-gray-800">
+                                <ArrowUpDown size={16} className="text-gray-500" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+                                    className="bg-transparent text-sm text-gray-300 outline-none cursor-pointer hover:text-white appearance-none pr-2"
+                                >
+                                    <option value="added" className="bg-gray-900">Mới thêm</option>
+                                    <option value="title" className="bg-gray-900">Tên phim (A-Z)</option>
+                                    <option value="year" className="bg-gray-900">Năm (Mới nhất)</option>
+                                    <option value="rating" className="bg-gray-900">Đánh giá (Cao nhất)</option>
+                                </select>
+                            </div>
+
+                            {/* View Toggle */}
+                            <div className="flex bg-gray-900 rounded-lg p-1 border border-gray-800">
+                                <button
+                                    onClick={() => setViewMode("grid")}
+                                    className={`p-2 rounded-md transition-all ${viewMode === "grid" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
+                                >
+                                    <LayoutGrid size={20} />
+                                </button>
+                                <button
+                                    onClick={() => setViewMode("list")}
+                                    className={`p-2 rounded-md transition-all ${viewMode === "list" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
+                                >
+                                    <ListIcon size={20} />
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </div>
             </header>
 
-            {watchlist.length === 0 ? (
+            {activeList.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-gray-800 rounded-3xl h-96">
-                    <p className="text-gray-500 text-xl mb-4">Chưa lưu phim nào cả.</p>
-                    <Link
-                        href="/"
-                        className="px-6 py-3 bg-red-600 rounded-full text-white font-semibold hover:bg-red-700 transition"
-                    >
-                        Khám phá ngay
-                    </Link>
+                    <p className="text-gray-500 text-xl mb-4">
+                        {activeTab === "watchlist" ? "Chưa lưu phim nào cả." : "Chưa có phim nào bị ẩn."}
+                    </p>
+                    {activeTab === "watchlist" && (
+                        <Link
+                            href="/"
+                            className="px-6 py-3 bg-red-600 rounded-full text-white font-semibold hover:bg-red-700 transition"
+                        >
+                            Khám phá ngay
+                        </Link>
+                    )}
                 </div>
             ) : (
                 <>
                     {viewMode === "grid" ? (
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 animate-in fade-in duration-500">
-                            {sortedWatchlist.map((movie) => (
+                            {sortedList.map((movie) => (
                                 <div
                                     key={movie.id}
                                     onClick={() => setSelectedMovie(movie)}
@@ -112,12 +141,17 @@ export default function WatchlistPage() {
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    removeFromWatchlist(movie.id);
+                                                    if (activeTab === "watchlist") {
+                                                        removeFromWatchlist(movie.id);
+                                                    } else {
+                                                        unhideMovie(movie.id);
+                                                    }
                                                 }}
-                                                className="p-3 bg-red-600 text-white rounded-full hover:bg-red-700 transition-transform hover:scale-110"
-                                                title="Xóa khỏi tủ phim"
+                                                className={`p-3 text-white rounded-full transition-transform hover:scale-110 ${activeTab === "watchlist" ? "bg-red-600 hover:bg-red-700" : "bg-green-600 hover:bg-green-700"
+                                                    }`}
+                                                title={activeTab === "watchlist" ? "Xóa khỏi tủ phim" : "Khôi phục phim (Bỏ ẩn)"}
                                             >
-                                                <Trash2 size={24} />
+                                                {activeTab === "watchlist" ? <Trash2 size={24} /> : <RotateCcw size={24} />}
                                             </button>
                                         </div>
                                     </div>
@@ -141,7 +175,7 @@ export default function WatchlistPage() {
                                 <div className="col-span-4 md:col-span-3 text-right">Thao tác</div>
                             </div>
 
-                            {sortedWatchlist.map((movie) => (
+                            {sortedList.map((movie) => (
                                 <div
                                     key={movie.id}
                                     onClick={() => setSelectedMovie(movie)}
@@ -192,12 +226,17 @@ export default function WatchlistPage() {
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                removeFromWatchlist(movie.id);
+                                                if (activeTab === "watchlist") {
+                                                    removeFromWatchlist(movie.id);
+                                                } else {
+                                                    unhideMovie(movie.id);
+                                                }
                                             }}
-                                            className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-colors"
-                                            title="Xóa"
+                                            className={`p-2 rounded-full transition-colors ${activeTab === "watchlist" ? "text-gray-500 hover:text-red-500 hover:bg-red-500/10" : "text-gray-500 hover:text-green-500 hover:bg-green-500/10"
+                                                }`}
+                                            title={activeTab === "watchlist" ? "Xóa" : "Bỏ ẩn"}
                                         >
-                                            <Trash2 size={18} />
+                                            {activeTab === "watchlist" ? <Trash2 size={18} /> : <RotateCcw size={18} />}
                                         </button>
                                     </div>
                                 </div>

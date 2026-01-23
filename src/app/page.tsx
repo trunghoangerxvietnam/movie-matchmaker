@@ -23,16 +23,18 @@ export default function Home() {
   const [hasMore, setHasMore] = useState(true);
 
   // Watchlist & Search State
-  const { watchlist } = useWatchlist();
-  const watchlistRef = useRef(watchlist); // Ref to access latest watchlist without triggering effects
+  const { watchlist, hiddenMovies } = useWatchlist();
+  const watchlistRef = useRef(watchlist);
+  const hiddenRef = useRef(hiddenMovies);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  // Keep ref synced
+  // Keep refs synced
   useEffect(() => {
     watchlistRef.current = watchlist;
-  }, [watchlist]);
+    hiddenRef.current = hiddenMovies;
+  }, [watchlist, hiddenMovies]);
 
   // Debounce search input
   useEffect(() => {
@@ -84,31 +86,28 @@ export default function Home() {
 
       let pageNum = 1;
       let genreToFetch = selectedGenre?.toString();
-      let shouldShuffle = true; // ALWAYS shuffle for discovery to ensure randomness
+      let shouldShuffle = true; // ALWAYS shuffle for discovery
 
       if (!debouncedQuery) {
         // DISCOVERY MODE (Default, Genre, or Year)
 
-        // 1. Randomize Page Number
         if (!selectedGenre && !year && sortBy === 'popularity.desc') {
           // Broad discovery: Page 1-20
           pageNum = Math.floor(Math.random() * 20) + 1;
         } else {
-          // Specific filter: Page 1-5 (To keep it relevant but varied)
+          // Specific filter: Page 1-5
           pageNum = Math.floor(Math.random() * 5) + 1;
         }
 
-        // 2. Personalization (Only if no specific genre selected)
         if (!selectedGenre) {
           const favGenreId = getFavoriteGenreId();
           if (favGenreId && Math.random() < 0.7) {
-            // console.log("🎯 Smart Recommendation: Prioritizing genre", favGenreId);
             genreToFetch = favGenreId.toString();
           }
         }
       } else {
         // SEARCH MODE
-        shouldShuffle = false; // Keep search results in relevance order
+        shouldShuffle = false;
         pageNum = 1;
       }
 
@@ -140,9 +139,11 @@ export default function Home() {
         }
       } else {
         const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
-        let filteredData = data.filter(m => !watchlistIds.has(m.id));
+        const hiddenIds = new Set(hiddenRef.current.map(m => m.id));
 
-        // Shuffle the results
+        // Filter out BOTH watchlist AND hidden movies
+        let filteredData = data.filter(m => !watchlistIds.has(m.id) && !hiddenIds.has(m.id));
+
         if (shouldShuffle) {
           filteredData = shuffleArray(filteredData);
         }
@@ -185,12 +186,12 @@ export default function Home() {
         setMovies((prev) => {
           const existingIds = new Set(prev.map(m => m.id));
           const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
+          const hiddenIds = new Set(hiddenRef.current.map(m => m.id));
 
           let uniqueNewMovies = newData.filter(m =>
-            !existingIds.has(m.id) && !watchlistIds.has(m.id)
+            !existingIds.has(m.id) && !watchlistIds.has(m.id) && !hiddenIds.has(m.id)
           );
 
-          // Shuffle new batch too if discovery
           if (isDiscovery) {
             uniqueNewMovies = shuffleArray(uniqueNewMovies);
           }

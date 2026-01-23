@@ -7,14 +7,18 @@ import { User } from "@supabase/supabase-js";
 
 interface WatchlistContextType {
     watchlist: Movie[];
+    hiddenMovies: Movie[];
     addToWatchlist: (movie: Movie) => void;
     removeFromWatchlist: (movieId: number) => void;
+    hideMovie: (movie: Movie) => void;
+    unhideMovie: (movieId: number) => void;
 }
 
 const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
 
 export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     const [watchlist, setWatchlist] = useState<Movie[]>([]);
+    const [hiddenMovies, setHiddenMovies] = useState<Movie[]>([]);
     const [user, setUser] = useState<User | null>(null);
 
     // Monitor auth state
@@ -26,18 +30,16 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
             } else {
                 loadLocalStorage();
             }
+            loadHiddenMovies(); // Always load hidden movies from local for now
         });
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
             const currentUser = session?.user ?? null;
             setUser(currentUser);
             if (currentUser) {
-                // If we just logged in, maybe we should merge local watchlist? 
-                // For simplicity now, we just fetch remote. (Merging is a nice-to-have optimization)
                 fetchSupabaseWatchlist(currentUser.id);
             } else {
-                // Logged out
-                setWatchlist([]); // Clear sensitive data or Re-load local? Let's just clear for security/simplicity logic.
+                setWatchlist([]);
                 loadLocalStorage();
             }
         });
@@ -56,6 +58,17 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const loadHiddenMovies = () => {
+        const saved = localStorage.getItem("movie-matchmaker-hidden");
+        if (saved) {
+            try {
+                setHiddenMovies(JSON.parse(saved));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    };
+
     const fetchSupabaseWatchlist = async (userId: string) => {
         const { data, error } = await supabase
             .from('watchlist')
@@ -68,30 +81,27 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (data) {
-            // Assuming 'movie_data' column holds the JSON of the movie
             const movies = data.map((row: any) => row.movie_data as Movie);
             setWatchlist(movies);
         }
     };
 
     const addToWatchlist = async (movie: Movie) => {
-        // 1. Optimistic update
+        // Optimistic update
         setWatchlist((prev) => {
             if (prev.some((m) => m.id === movie.id)) return prev;
             return [...prev, movie];
         });
 
-        // 2. Persist
+        // Persist
         if (user) {
-            // DB
             const { error } = await supabase.from('watchlist').upsert({
                 user_id: user.id,
                 movie_id: movie.id,
-                movie_data: movie, // JSONB
+                movie_data: movie,
             });
             if (error) console.error("Error adding to DB:", error);
         } else {
-            // Local
             const current = getLocalWatchlist();
             if (!current.some((m) => m.id === movie.id)) {
                 const updated = [...current, movie];
@@ -101,10 +111,8 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     };
 
     const removeFromWatchlist = async (movieId: number) => {
-        // 1. Optimistic update
         setWatchlist((prev) => prev.filter((m) => m.id !== movieId));
 
-        // 2. Persist
         if (user) {
             const { error } = await supabase
                 .from('watchlist')
@@ -119,13 +127,30 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const hideMovie = (movie: Movie) => {
+        setHiddenMovies(prev => {
+            if (prev.some(m => m.id === movie.id)) return prev;
+            const updated = [...prev, movie];
+            localStorage.setItem("movie-matchmaker-hidden", JSON.stringify(updated));
+            return updated;
+        });
+    };
+
+    const unhideMovie = (movieId: number) => {
+        setHiddenMovies(prev => {
+            const updated = prev.filter(m => m.id !== movieId);
+            localStorage.setItem("movie-matchmaker-hidden", JSON.stringify(updated));
+            return updated;
+        });
+    };
+
     const getLocalWatchlist = (): Movie[] => {
         const saved = localStorage.getItem("movie-matchmaker-watchlist");
         return saved ? JSON.parse(saved) : [];
     };
 
     return (
-        <WatchlistContext.Provider value={{ watchlist, addToWatchlist, removeFromWatchlist }}>
+        <WatchlistContext.Provider value={{ watchlist, hiddenMovies, addToWatchlist, removeFromWatchlist, hideMovie, unhideMovie }}>
             {children}
         </WatchlistContext.Provider>
     );

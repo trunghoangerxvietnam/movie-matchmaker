@@ -23,7 +23,7 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [exitX, setExitX] = useState<number | null>(null);
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-    const { addToWatchlist } = useWatchlist();
+    const { addToWatchlist, hideMovie } = useWatchlist();
 
     // Motion values for the active card
     const x = useMotionValue(0);
@@ -50,7 +50,8 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     const swipeLeft = () => {
         setExitX(-200);
         // Logic for "Dismissed"
-        console.log("Dismissed movie:", movies[currentIndex].title);
+        console.log("Hidden movie:", movies[currentIndex].title);
+        hideMovie(movies[currentIndex]);
         setTimeout(() => advanceCard(), 200);
     };
 
