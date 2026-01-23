@@ -14,16 +14,22 @@ export default function Home() {
   const [selectedGenre, setSelectedGenre] = useState<number | null>(null);
   const [isGenreExpanded, setIsGenreExpanded] = useState(false);
 
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+
+  // Load initial movies when genre changes
   useEffect(() => {
     async function loadMovies() {
       setLoading(true);
-      let data: Movie[] = [];
+      setPage(1); // Reset page
+      setHasMore(true);
 
+      let data: Movie[] = [];
       try {
         if (selectedGenre) {
-          data = await getMoviesByGenreAction(selectedGenre.toString());
+          data = await getMoviesByGenreAction(selectedGenre.toString(), 1);
         } else {
-          data = await getTrendingMoviesAction();
+          data = await getTrendingMoviesAction(1);
         }
       } catch (error) {
         console.error("Failed to fetch movies:", error);
@@ -33,14 +39,43 @@ export default function Home() {
       if (!data || data.length === 0) {
         console.log("Using mock data as fallback");
         setMovies(MOCK_MOVIES);
+        setHasMore(false); // No more mock data
       } else {
         setMovies(data);
       }
       setLoading(false);
     }
-
     loadMovies();
   }, [selectedGenre]);
+
+  const handleLoadMore = async () => {
+    if (!hasMore || loading) return;
+
+    const nextPage = page + 1;
+    let newData: Movie[] = [];
+
+    try {
+      if (selectedGenre) {
+        newData = await getMoviesByGenreAction(selectedGenre.toString(), nextPage);
+      } else {
+        newData = await getTrendingMoviesAction(nextPage);
+      }
+
+      if (newData && newData.length > 0) {
+        setMovies((prev) => {
+          // Filter duplicates just in case
+          const existingIds = new Set(prev.map(m => m.id));
+          const uniqueNewMovies = newData.filter(m => !existingIds.has(m.id));
+          return [...prev, ...uniqueNewMovies];
+        });
+        setPage(nextPage);
+      } else {
+        setHasMore(false);
+      }
+    } catch (error) {
+      console.error("Error loading more movies:", error);
+    }
+  };
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 bg-gray-950 text-white overflow-hidden">
@@ -56,8 +91,8 @@ export default function Home() {
             <button
               onClick={() => setSelectedGenre(null)}
               className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${selectedGenre === null
-                  ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/30 scale-105'
-                  : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
+                ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/30 scale-105'
+                : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
                 }`}
             >
               🔥 Trending
@@ -72,8 +107,8 @@ export default function Home() {
                   key={g.id}
                   onClick={() => setSelectedGenre(g.id)}
                   className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${selectedGenre === g.id
-                      ? 'bg-white text-gray-900 shadow-lg scale-105'
-                      : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
+                    ? 'bg-white text-gray-900 shadow-lg scale-105'
+                    : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
                     }`}
                 >
                   {g.name}
@@ -106,8 +141,8 @@ export default function Home() {
                   setSelectedGenre(genre.id);
                 }}
                 className={`px-4 py-2 rounded-lg text-sm text-left transition-colors ${selectedGenre === genre.id
-                    ? 'bg-white/10 text-white border-l-2 border-red-500'
-                    : 'bg-gray-900/40 text-gray-500 hover:bg-gray-800 hover:text-gray-300'
+                  ? 'bg-white/10 text-white border-l-2 border-red-500'
+                  : 'bg-gray-900/40 text-gray-500 hover:bg-gray-800 hover:text-gray-300'
                   }`}
               >
                 {genre.name}
@@ -124,7 +159,7 @@ export default function Home() {
             <p className="text-gray-500">Đang tải phim...</p>
           </div>
         ) : (
-          <SwipeDeck movies={movies} />
+          <SwipeDeck movies={movies} onLoadMore={handleLoadMore} />
         )}
       </div>
 

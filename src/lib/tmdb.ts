@@ -38,7 +38,7 @@ export async function fetchTrendingMovies(page = 1): Promise<Movie[]> {
 
     try {
         const res = await fetch(
-            `${TMDB_BASE_URL}/trending/movie/week?api_key=${TMDB_API_KEY}&language=vi-VN&page=${page}`
+            `${TMDB_BASE_URL}/movie/popular?api_key=${TMDB_API_KEY}&language=vi-VN&page=${page}`
         );
         const data = await res.json();
 

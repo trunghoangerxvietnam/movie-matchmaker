@@ -16,9 +16,10 @@ import { MovieDetails } from "./MovieDetails";
 
 interface SwipeDeckProps {
     movies: Movie[];
+    onLoadMore?: () => void;
 }
 
-export function SwipeDeck({ movies }: SwipeDeckProps) {
+export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [exitX, setExitX] = useState<number | null>(null);
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
@@ -54,9 +55,15 @@ export function SwipeDeck({ movies }: SwipeDeckProps) {
     };
 
     const advanceCard = () => {
-        setCurrentIndex((prev) => prev + 1);
+        const nextIndex = currentIndex + 1;
+        setCurrentIndex(nextIndex);
         setExitX(null);
         x.set(0);
+
+        // Load more when 5 cards remaining
+        if (onLoadMore && nextIndex >= movies.length - 5) {
+            onLoadMore();
+        }
     };
 
     // If no more movies

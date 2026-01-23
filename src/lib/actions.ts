@@ -3,13 +3,13 @@
 import { fetchTrendingMovies, fetchMoviesByGenre } from "./tmdb";
 import { Movie } from "./movies";
 
-export async function getTrendingMoviesAction(): Promise<Movie[]> {
-    return await fetchTrendingMovies();
+export async function getTrendingMoviesAction(page = 1): Promise<Movie[]> {
+    return await fetchTrendingMovies(page);
 }
 
 
-export async function getMoviesByGenreAction(genreId: string): Promise<Movie[]> {
-    return await fetchMoviesByGenre(genreId);
+export async function getMoviesByGenreAction(genreId: string, page = 1): Promise<Movie[]> {
+    return await fetchMoviesByGenre(genreId, page);
 }
 
 export async function getMovieCreditsAction(movieId: number) {
