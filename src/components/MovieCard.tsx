@@ -24,12 +24,14 @@ export function MovieCard({
     dragConstraints,
     onDragEnd,
     onTap,
-}: MovieCardProps & { onTap?: () => void }) {
+    ...props
+}: MovieCardProps & { onTap?: () => void;[key: string]: any }) {
     // If style isn't provided (e.g. for the card behind the top one), we use defaults
     // But usually the parent SwipeDeck will provide these for the active card.
 
     return (
         <motion.div
+            {...props}
             style={style as any}
             drag={drag}
             dragConstraints={dragConstraints}

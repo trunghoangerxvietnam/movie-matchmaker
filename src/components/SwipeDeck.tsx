@@ -40,31 +40,33 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     };
 
     const swipeRight = () => {
-        setExitX(200);
+        setExitX(300); // Fly right
         // Logic for "Saved"
         console.log("Saved movie:", movies[currentIndex].title);
         addToWatchlist(movies[currentIndex]);
-        setTimeout(() => advanceCard(), 200);
+        setTimeout(() => advanceCard(), 100); // Slight delay to allow state update before unmount triggers exit
     };
 
     const swipeLeft = () => {
-        setExitX(-200);
+        setExitX(-300); // Fly left
         // Logic for "Dismissed"
         console.log("Hidden movie:", movies[currentIndex].title);
         hideMovie(movies[currentIndex]);
-        setTimeout(() => advanceCard(), 200);
+        setTimeout(() => advanceCard(), 100);
     };
 
     const advanceCard = () => {
         const nextIndex = currentIndex + 1;
         setCurrentIndex(nextIndex);
-        setExitX(null);
         x.set(0);
 
         // Load more when 5 cards remaining
         if (onLoadMore && nextIndex >= movies.length - 5) {
             onLoadMore();
         }
+
+        // Reset exitX after animation would have completed
+        setTimeout(() => setExitX(null), 300);
     };
 
     // If no more movies
@@ -90,7 +92,7 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     return (
         <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)] w-full max-w-md mx-auto relative">
 
-            <div className="relative h-[600px] w-[350px] mb-8 perspective-1000">
+            <div className="relative h-[600px] w-[350px] mb-4 perspective-1000">
                 {/* Background Card (Next Movie) */}
                 {nextMovie && (
                     <div className="absolute top-0 left-0 w-full h-full scale-95 opacity-50 translate-y-4 -z-10">
@@ -99,7 +101,7 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
                 )}
 
                 {/* Active Card */}
-                <AnimatePresence>
+                <AnimatePresence mode="popLayout">
                     <MovieCard
                         key={currentMovie.id}
                         movie={currentMovie}
@@ -108,6 +110,12 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
                         dragConstraints={{ left: 0, right: 0 }}
                         onDragEnd={handleDragEnd}
                         onTap={() => setSelectedMovie(currentMovie)}
+                        exit={exitX ? {
+                            x: exitX > 0 ? 500 : -500,
+                            opacity: 0,
+                            rotate: exitX > 0 ? 20 : -20,
+                            transition: { duration: 0.2 }
+                        } : undefined}
                     />
                 </AnimatePresence>
             </div>
