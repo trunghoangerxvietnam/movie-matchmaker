@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Movie Matchmaker",
-  description: "Swipe to find your next favorite movie",
+  title: "Phim Hay Mỗi Ngày",
+  description: "Vuốt để chọn phim hay!",
 };
 
 export default function RootLayout({
@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="vi" className="dark">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
@@ -35,7 +35,7 @@ export default function RootLayout({
           <nav className="fixed top-4 right-4 z-50 flex items-center gap-2">
             <Link href="/watchlist" className="flex items-center gap-2 px-4 py-2 bg-gray-800 rounded-full text-sm font-medium text-white hover:bg-gray-700 transition shadow-lg border border-gray-700">
               <Film className="w-4 h-4 text-red-500" />
-              <span className="hidden sm:inline">Watchlist</span>
+              <span className="hidden sm:inline">Tủ Phim</span>
             </Link>
             <Auth />
           </nav>

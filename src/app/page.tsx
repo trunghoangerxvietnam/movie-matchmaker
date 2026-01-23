@@ -86,6 +86,7 @@ export default function Home() {
         // Filter out movies already in watchlist
         const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
         const filteredData = data.filter(m => !watchlistIds.has(m.id));
+
         setMovies(filteredData);
       }
       setLoading(false);
@@ -143,7 +144,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center justify-between p-4 bg-gray-950 text-white overflow-hidden">
       <header className="w-full py-4 text-center z-10 flex flex-col items-center gap-4">
         <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent transform hover:scale-105 transition-transform cursor-default">
-          Movie Matchmaker
+          Phim Hay Mỗi Ngày
         </h1>
 
         {/* Search Bar */}
@@ -188,7 +189,7 @@ export default function Home() {
                   }`}
               >
                 <Star size={14} fill={sortBy === 'vote_average.desc' ? "black" : "none"} />
-                {sortBy === 'vote_average.desc' ? 'Top Rated' : 'Top Rated?'}
+                {sortBy === 'vote_average.desc' ? 'Đánh giá cao' : 'Đánh giá cao?'}
               </button>
 
               {/* Year Filter */}
@@ -202,7 +203,7 @@ export default function Home() {
                   >
                     <option value="">Tất cả năm</option>
                     {years.map(y => (
-                      <option key={y} value={y} className="bg-gray-800 text-white">{y}</option>
+                      <option key={y} value={y} className="bg-gray-800 text-white">Năm {y}</option>
                     ))}
                   </select>
                 </div>
@@ -218,7 +219,7 @@ export default function Home() {
                   : 'bg-gray-800/80 text-gray-400 hover:bg-gray-700 hover:text-white border border-gray-700/50'
                   }`}
               >
-                🔥 Trending
+                🔥 Thịnh hành
               </button>
 
               {/* Featured Genres */}
@@ -293,7 +294,7 @@ export default function Home() {
       </div>
 
       <footer className="w-full py-4 text-center text-gray-500 text-xs">
-        <p>© 2026 Movie Matchmaker. All rights reserved.</p>
+        <p>© 2026 Phim Hay Mỗi Ngày. All rights reserved.</p>
       </footer>
     </main >
   );

@@ -17,24 +17,24 @@ export default function WatchlistPage() {
         <main className="min-h-screen p-8 bg-gray-950 text-white">
             <header className="mb-12 text-center">
                 <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent mb-4">
-                    Your Watchlist
+                    Tủ Phim Của Bạn
                 </h1>
                 <Link
                     href="/"
                     className="text-gray-400 hover:text-white underline underline-offset-4 transition-colors"
                 >
-                    &larr; Back to swiping
+                    &larr; Quay lại chọn phim
                 </Link>
             </header>
 
             {watchlist.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-gray-800 rounded-3xl">
-                    <p className="text-gray-500 text-xl mb-4">No movies saved yet.</p>
+                    <p className="text-gray-500 text-xl mb-4">Chưa lưu phim nào cả.</p>
                     <Link
                         href="/"
                         className="px-6 py-3 bg-red-600 rounded-full text-white font-semibold hover:bg-red-700 transition"
                     >
-                        Start Discovering
+                        Khám phá ngay
                     </Link>
                 </div>
             ) : (
@@ -59,7 +59,7 @@ export default function WatchlistPage() {
                                             removeFromWatchlist(movie.id);
                                         }}
                                         className="p-3 bg-red-600 text-white rounded-full hover:bg-red-700 transition-transform hover:scale-110"
-                                        title="Remove from watchlist"
+                                        title="Xóa khỏi tủ phim"
                                     >
                                         <Trash2 size={24} />
                                     </button>

@@ -70,13 +70,13 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     if (currentIndex >= movies.length) {
         return (
             <div className="flex flex-col items-center justify-center h-full text-center p-8">
-                <h2 className="text-3xl font-bold text-white mb-4">No more movies!</h2>
-                <p className="text-gray-400">Check back later for more recommendations.</p>
+                <h2 className="text-3xl font-bold text-white mb-4">Hết phim rồi!</h2>
+                <p className="text-gray-400">Quay lại sau để xem thêm gợi ý nhé.</p>
                 <button
                     onClick={() => setCurrentIndex(0)}
                     className="mt-8 px-6 py-3 bg-red-600 rounded-full text-white font-semibold hover:bg-red-700 transition"
                 >
-                    Reset Deck
+                    Làm mới danh sách
                 </button>
             </div>
         );
