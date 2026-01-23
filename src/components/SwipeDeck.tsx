@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useImperativeHandle, forwardRef } from "react";
 import {
     useMotionValue,
     useTransform,
-    useAnimation,
     AnimatePresence,
     PanInfo
 } from "framer-motion";
@@ -19,57 +18,110 @@ interface SwipeDeckProps {
     onLoadMore?: () => void;
 }
 
+// Interface for the ref to control the active card
+export interface SwipeableCardRef {
+    triggerSwipe: (direction: "left" | "right") => void;
+}
+
+interface SwipeableMovieProps {
+    movie: Movie;
+    onSwipeComplete: (direction: "left" | "right", movie: Movie) => void;
+    onTap: () => void;
+}
+
+// Inner component that manages its own motion state
+const SwipeableMovie = forwardRef<SwipeableCardRef, SwipeableMovieProps>(
+    ({ movie, onSwipeComplete, onTap }, ref) => {
+        const x = useMotionValue(0);
+        const rotate = useTransform(x, [-200, 200], [-25, 25]);
+        const opacity = useTransform(x, [-150, 0, 150], [0.5, 1, 0.5]);
+
+        // Internal state for programmatic exit animation
+        const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(null);
+
+        useImperativeHandle(ref, () => ({
+            triggerSwipe: (direction) => {
+                setExitDirection(direction);
+                setTimeout(() => {
+                    onSwipeComplete(direction, movie);
+                }, 200); // Wait for exit animation to start
+            }
+        }));
+
+        const handleDragEnd = (event: any, info: PanInfo) => {
+            const threshold = 100;
+            if (info.offset.x > threshold) {
+                setExitDirection("right");
+                setTimeout(() => onSwipeComplete("right", movie), 200);
+            } else if (info.offset.x < -threshold) {
+                setExitDirection("left");
+                setTimeout(() => onSwipeComplete("left", movie), 200);
+            }
+        };
+
+        // Determine exit animation props based on direction
+        const exitProps = exitDirection ? {
+            x: exitDirection === "right" ? 800 : -800,
+            opacity: 0,
+            rotate: exitDirection === "right" ? 45 : -45,
+            transition: { duration: 0.3 }
+        } : undefined;
+
+        return (
+            <MovieCard
+                movie={movie}
+                style={{ x, rotate, opacity }}
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                onDragEnd={handleDragEnd}
+                onTap={onTap}
+                // Entry animation
+                initial={{ scale: 0.95, opacity: 0.5, y: 16 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                // Exit animation
+                exit={exitProps}
+            />
+        );
+    }
+);
+
+SwipeableMovie.displayName = "SwipeableMovie";
+
 export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     const [currentIndex, setCurrentIndex] = useState(0);
-    const [exitX, setExitX] = useState<number | null>(null);
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
     const { addToWatchlist, hideMovie } = useWatchlist();
 
-    // Motion values for the active card
-    const x = useMotionValue(0);
-    const rotate = useTransform(x, [-200, 200], [-25, 25]);
-    const opacity = useTransform(x, [-150, 0, 150], [0.5, 1, 0.5]);
+    // Ref to the currently active card to trigger swipes
+    const activeCardRef = useRef<SwipeableCardRef>(null);
 
-    const handleDragEnd = (event: any, info: PanInfo) => {
-        const threshold = 100;
-        if (info.offset.x > threshold) {
-            swipeRight();
-        } else if (info.offset.x < -threshold) {
-            swipeLeft();
+    const handleSwipeComplete = (direction: "left" | "right", movie: Movie) => {
+        if (direction === "right") {
+            console.log("Saved movie:", movie.title);
+            addToWatchlist(movie);
+        } else {
+            console.log("Hidden movie:", movie.title);
+            hideMovie(movie);
         }
-    };
 
-    const swipeRight = () => {
-        setExitX(300); // Fly right
-        // Logic for "Saved"
-        console.log("Saved movie:", movies[currentIndex].title);
-        addToWatchlist(movies[currentIndex]);
-        setTimeout(() => advanceCard(), 100); // Slight delay to allow state update before unmount triggers exit
-    };
-
-    const swipeLeft = () => {
-        setExitX(-300); // Fly left
-        // Logic for "Dismissed"
-        console.log("Hidden movie:", movies[currentIndex].title);
-        hideMovie(movies[currentIndex]);
-        setTimeout(() => advanceCard(), 100);
-    };
-
-    const advanceCard = () => {
         const nextIndex = currentIndex + 1;
         setCurrentIndex(nextIndex);
-        x.set(0);
 
-        // Load more when 5 cards remaining
         if (onLoadMore && nextIndex >= movies.length - 5) {
             onLoadMore();
         }
-
-        // Reset exitX after animation would have completed
-        setTimeout(() => setExitX(null), 300);
     };
 
-    // If no more movies
+    // Button handlers
+    const onLike = () => {
+        activeCardRef.current?.triggerSwipe("right");
+    };
+
+    const onNope = () => {
+        activeCardRef.current?.triggerSwipe("left");
+    };
+
     if (currentIndex >= movies.length) {
         return (
             <div className="flex flex-col items-center justify-center h-full text-center p-8">
@@ -86,7 +138,6 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
     }
 
     const currentMovie = movies[currentIndex];
-    // Next movie for background stack effect
     const nextMovie = movies[currentIndex + 1];
 
     return (
@@ -102,30 +153,19 @@ export function SwipeDeck({ movies, onLoadMore }: SwipeDeckProps) {
 
                 {/* Active Card */}
                 <AnimatePresence mode="popLayout">
-                    <MovieCard
+                    <SwipeableMovie
                         key={currentMovie.id}
+                        ref={activeCardRef}
                         movie={currentMovie}
-                        style={{ x, rotate, opacity }}
-                        drag="x"
-                        dragConstraints={{ left: 0, right: 0 }}
-                        onDragEnd={handleDragEnd}
                         onTap={() => setSelectedMovie(currentMovie)}
-                        initial={{ scale: 0.95, opacity: 0.5, y: 16 }} // Start from background position
-                        animate={{ scale: 1, opacity: 1, y: 0 }}       // Animate to front
-                        transition={{ duration: 0.3 }}                 // Smooth transition
-                        exit={exitX ? {
-                            x: exitX > 0 ? 800 : -800,                 // Fly further away
-                            opacity: 0,
-                            rotate: exitX > 0 ? 45 : -45,              // More rotation
-                            transition: { duration: 0.3 }
-                        } : undefined}
+                        onSwipeComplete={handleSwipeComplete}
                     />
                 </AnimatePresence>
             </div>
 
             <ActionButtons
-                onLike={swipeRight}
-                onNope={swipeLeft}
+                onLike={onLike}
+                onNope={onNope}
                 disabled={false}
             />
 
