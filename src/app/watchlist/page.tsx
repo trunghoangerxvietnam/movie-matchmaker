@@ -17,7 +17,7 @@ export default function WatchlistPage() {
         <main className="min-h-screen p-8 bg-gray-950 text-white">
             <header className="mb-12 text-center">
                 <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent mb-4">
-                    Tủ Phim Của Bạn
+                    Danh sách Phim của bạn
                 </h1>
                 <Link
                     href="/"

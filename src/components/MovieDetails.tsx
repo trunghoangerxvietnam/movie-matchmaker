@@ -69,16 +69,23 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                         <X className="text-white" size={24} />
                     </button>
 
-                    <div className="relative h-64 sm:h-80 w-full bg-black group">
+                    <div className="relative h-64 sm:h-80 w-full bg-black group" onClick={() => trailerKey && setShowTrailer(true)}>
                         {!showTrailer ? (
                             <>
                                 <Image
                                     src={movie.image}
                                     alt={movie.title}
                                     fill
-                                    className="object-cover"
+                                    className={`object-cover ${trailerKey ? 'cursor-pointer' : ''}`}
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
+                                <div className={`absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30 ${trailerKey ? 'cursor-pointer' : ''}`}>
+                                    {trailerKey && (
+                                        <div className="bg-red-600 rounded-full p-3 shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-play"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent pointer-events-none" />
                             </>
                         ) : (
                             <iframe

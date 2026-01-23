@@ -144,7 +144,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center justify-between p-4 bg-gray-950 text-white overflow-hidden">
       <header className="w-full py-4 text-center z-10 flex flex-col items-center gap-4">
         <h1 className="text-3xl font-extrabold tracking-tighter bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent transform hover:scale-105 transition-transform cursor-default">
-          Phim Hay Mỗi Ngày
+          Góc Phim Hay
         </h1>
 
         {/* Search Bar */}
@@ -201,7 +201,7 @@ export default function Home() {
                     onChange={(e) => setYear(e.target.value ? parseInt(e.target.value) : null)}
                     className="bg-transparent outline-none appearance-none cursor-pointer pr-4 hover:text-white"
                   >
-                    <option value="">Tất cả năm</option>
+                    <option value="">Mọi thời đại</option>
                     {years.map(y => (
                       <option key={y} value={y} className="bg-gray-800 text-white">Năm {y}</option>
                     ))}
@@ -288,13 +288,13 @@ export default function Home() {
         ) : (
           <div className="text-center text-gray-400 p-8">
             <p className="text-xl mb-2">😕 Không tìm thấy phim nào.</p>
-            <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm từ khóa khác xem sao?</button>
+            <button onClick={clearSearch} className="text-red-400 hover:underline">Thử tìm mã từ khóa khác xem sao?</button>
           </div>
         )}
       </div>
 
       <footer className="w-full py-4 text-center text-gray-500 text-xs">
-        <p>© 2026 Phim Hay Mỗi Ngày. All rights reserved.</p>
+        <p>© 2026 Góc Phim Hay. All rights reserved.</p>
       </footer>
     </main >
   );
