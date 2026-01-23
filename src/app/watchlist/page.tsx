@@ -1,17 +1,34 @@
 "use client";
 
 import { useWatchlist } from "@/components/WatchlistContext";
-import { Trash2, LayoutGrid, List as ListIcon, Star } from "lucide-react";
+import { Trash2, LayoutGrid, List as ListIcon, Star, ArrowUpDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Movie } from "@/lib/movies";
 import { MovieDetails } from "@/components/MovieDetails";
+
+type SortOption = "added" | "title" | "year" | "rating";
 
 export default function WatchlistPage() {
     const { watchlist, removeFromWatchlist } = useWatchlist();
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+    const [sortBy, setSortBy] = useState<SortOption>("added");
+
+    const sortedWatchlist = useMemo(() => {
+        const list = [...watchlist];
+        switch (sortBy) {
+            case "title":
+                return list.sort((a, b) => a.title.localeCompare(b.title));
+            case "year":
+                return list.sort((a, b) => b.year - a.year); // Newest first
+            case "rating":
+                return list.sort((a, b) => b.rating - a.rating); // Highest rated first
+            default:
+                return list; // Keep original order (added order)
+        }
+    }, [watchlist, sortBy]);
 
     return (
         <main className="min-h-screen p-8 bg-gray-950 text-white">
@@ -29,19 +46,37 @@ export default function WatchlistPage() {
                 </div>
 
                 {watchlist.length > 0 && (
-                    <div className="flex bg-gray-900 rounded-lg p-1 border border-gray-800">
-                        <button
-                            onClick={() => setViewMode("grid")}
-                            className={`p-2 rounded-md transition-all ${viewMode === "grid" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
-                        >
-                            <LayoutGrid size={20} />
-                        </button>
-                        <button
-                            onClick={() => setViewMode("list")}
-                            className={`p-2 rounded-md transition-all ${viewMode === "list" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
-                        >
-                            <ListIcon size={20} />
-                        </button>
+                    <div className="flex flex-col sm:flex-row gap-3 items-center">
+                        {/* Sort Dropdown */}
+                        <div className="flex items-center gap-2 bg-gray-900 px-3 py-2 rounded-lg border border-gray-800">
+                            <ArrowUpDown size={16} className="text-gray-500" />
+                            <select
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                                className="bg-transparent text-sm text-gray-300 outline-none cursor-pointer hover:text-white appearance-none pr-2"
+                            >
+                                <option value="added" className="bg-gray-900">Mới thêm</option>
+                                <option value="title" className="bg-gray-900">Tên phim (A-Z)</option>
+                                <option value="year" className="bg-gray-900">Năm (Mới nhất)</option>
+                                <option value="rating" className="bg-gray-900">Đánh giá (Cao nhất)</option>
+                            </select>
+                        </div>
+
+                        {/* View Toggle */}
+                        <div className="flex bg-gray-900 rounded-lg p-1 border border-gray-800">
+                            <button
+                                onClick={() => setViewMode("grid")}
+                                className={`p-2 rounded-md transition-all ${viewMode === "grid" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
+                            >
+                                <LayoutGrid size={20} />
+                            </button>
+                            <button
+                                onClick={() => setViewMode("list")}
+                                className={`p-2 rounded-md transition-all ${viewMode === "list" ? "bg-gray-800 text-white shadow-sm" : "text-gray-500 hover:text-gray-300"}`}
+                            >
+                                <ListIcon size={20} />
+                            </button>
+                        </div>
                     </div>
                 )}
             </header>
@@ -59,8 +94,8 @@ export default function WatchlistPage() {
             ) : (
                 <>
                     {viewMode === "grid" ? (
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                            {watchlist.map((movie) => (
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 animate-in fade-in duration-500">
+                            {sortedWatchlist.map((movie) => (
                                 <div
                                     key={movie.id}
                                     onClick={() => setSelectedMovie(movie)}
@@ -97,16 +132,16 @@ export default function WatchlistPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-4 max-w-5xl mx-auto">
+                        <div className="flex flex-col gap-4 max-w-5xl mx-auto animate-in fade-in duration-500">
                             {/* Headers */}
                             <div className="grid grid-cols-12 gap-4 px-4 py-2 text-xs text-gray-500 uppercase font-semibold">
                                 <div className="col-span-6 md:col-span-5">Phim</div>
-                                <div className="col-span-2 hidden md:block text-center">Năm</div>
-                                <div className="col-span-2 hidden md:block text-center">Đánh giá</div>
+                                <div className="col-span-2 hidden md:block text-center cursor-pointer hover:text-white" onClick={() => setSortBy('year')}>Năm</div>
+                                <div className="col-span-2 hidden md:block text-center cursor-pointer hover:text-white" onClick={() => setSortBy('rating')}>Đánh giá</div>
                                 <div className="col-span-4 md:col-span-3 text-right">Thao tác</div>
                             </div>
 
-                            {watchlist.map((movie) => (
+                            {sortedWatchlist.map((movie) => (
                                 <div
                                     key={movie.id}
                                     onClick={() => setSelectedMovie(movie)}

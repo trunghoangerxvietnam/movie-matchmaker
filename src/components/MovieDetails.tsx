@@ -119,15 +119,7 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                             </div>
                         </div>
 
-                        {trailerKey && !showTrailer && (
-                            <button
-                                onClick={() => setShowTrailer(true)}
-                                className="w-full sm:w-auto px-6 py-3 mb-6 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-play-circle"><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" /></svg>
-                                Xem Trailer
-                            </button>
-                        )}
+
 
                         <h3 className="text-xl font-semibold text-white mb-2">Tóm tắt</h3>
                         <p className="text-gray-300 leading-relaxed mb-6">
