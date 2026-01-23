@@ -3,16 +3,20 @@
 import { SwipeDeck } from "@/components/SwipeDeck";
 import { MOCK_MOVIES } from "@/lib/movies";
 import { TMDB_GENRES } from "@/lib/tmdb";
-import { getTrendingMoviesAction, getMoviesByGenreAction, searchMoviesAction } from "@/lib/actions";
+import { getTrendingMoviesAction, getMoviesByGenreAction, searchMoviesAction, discoverMoviesAction } from "@/lib/actions";
 import { useEffect, useState } from "react";
 import { Movie } from "@/lib/movies";
-import { Loader2, Search, X } from "lucide-react";
+import { Loader2, Search, X, Star, Calendar } from "lucide-react";
 
 export default function Home() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedGenre, setSelectedGenre] = useState<number | null>(null);
   const [isGenreExpanded, setIsGenreExpanded] = useState(false);
+
+  // Filters
+  const [sortBy, setSortBy] = useState<string>("popularity.desc"); // popularity.desc | vote_average.desc
+  const [year, setYear] = useState<number | null>(null);
 
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -29,24 +33,33 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Load movies (Initial, Genre change, or Search)
+  // Load movies (Initial, Filter change, or Search)
   useEffect(() => {
     async function loadMovies() {
       setLoading(true);
-      setPage(1);
       setHasMore(true);
+
+      let pageNum = 1;
+      // Randomize start page (1-5) ONLY for default view (Popular, no filters)
+      // This ensures "Freshness" on every visit
+      if (!debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc') {
+        pageNum = Math.floor(Math.random() * 5) + 1;
+      }
+      setPage(pageNum);
 
       let data: Movie[] = [];
       try {
         if (debouncedQuery) {
-          // Search Mode
+          // Search Mode takes priority
           data = await searchMoviesAction(debouncedQuery, 1);
-        } else if (selectedGenre) {
-          // Genre Mode
-          data = await getMoviesByGenreAction(selectedGenre.toString(), 1);
         } else {
-          // Unfiltered Mode (Popular)
-          data = await getTrendingMoviesAction(1);
+          // Discover Mode (covers Popular, Top Rated, Genre, Year)
+          data = await discoverMoviesAction(
+            pageNum,
+            sortBy,
+            year || undefined,
+            selectedGenre?.toString()
+          );
         }
       } catch (error) {
         console.error("Failed to fetch movies:", error);
@@ -67,7 +80,7 @@ export default function Home() {
       setLoading(false);
     }
     loadMovies();
-  }, [selectedGenre, debouncedQuery]);
+  }, [selectedGenre, debouncedQuery, sortBy, year]);
 
   const handleLoadMore = async () => {
     if (!hasMore || loading) return;
@@ -78,10 +91,13 @@ export default function Home() {
     try {
       if (debouncedQuery) {
         newData = await searchMoviesAction(debouncedQuery, nextPage);
-      } else if (selectedGenre) {
-        newData = await getMoviesByGenreAction(selectedGenre.toString(), nextPage);
       } else {
-        newData = await getTrendingMoviesAction(nextPage);
+        newData = await discoverMoviesAction(
+          nextPage,
+          sortBy,
+          year || undefined,
+          selectedGenre?.toString()
+        );
       }
 
       if (newData && newData.length > 0) {
@@ -103,6 +119,10 @@ export default function Home() {
     setSearchQuery("");
     setDebouncedQuery("");
   };
+
+  // Generate years for dropdown (Current down to 1980)
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: currentYear - 1979 }, (_, i) => currentYear - i);
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 bg-gray-950 text-white overflow-hidden">
@@ -138,9 +158,43 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Genre Filter */}
+        {/* Advanced Filters (Hide when searching) */}
         {!searchQuery && (
-          <div className="w-full max-w-4xl px-4 z-20">
+          <div className="w-full max-w-4xl px-4 z-20 animate-in fade-in slide-in-from-top-2 duration-300">
+
+            {/* Main Filters: Top Rated & Year */}
+            <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
+              {/* Top Rated Toggle */}
+              <button
+                onClick={() => setSortBy(prev => prev === 'popularity.desc' ? 'vote_average.desc' : 'popularity.desc')}
+                className={`px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all ${sortBy === 'vote_average.desc'
+                    ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                  }`}
+              >
+                <Star size={14} fill={sortBy === 'vote_average.desc' ? "black" : "none"} />
+                {sortBy === 'vote_average.desc' ? 'Top Rated' : 'Top Rated?'}
+              </button>
+
+              {/* Year Filter */}
+              <div className="relative">
+                <div className="flex items-center bg-gray-800 border border-gray-700 rounded-full px-3 py-2 text-xs text-gray-300 gap-2 hover:bg-gray-700 transition-colors">
+                  <Calendar size={14} />
+                  <select
+                    value={year || ""}
+                    onChange={(e) => setYear(e.target.value ? parseInt(e.target.value) : null)}
+                    className="bg-transparent outline-none appearance-none cursor-pointer pr-4 hover:text-white"
+                  >
+                    <option value="">Tất cả năm</option>
+                    {years.map(y => (
+                      <option key={y} value={y} className="bg-gray-800 text-white">{y}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Genre Filter */}
             <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
               <button
                 onClick={() => setSelectedGenre(null)}
