@@ -14,22 +14,33 @@ interface MovieDetailsProps {
 
 export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
     const [credits, setCredits] = useState<{ director: string; cast: { name: string; image: string; character: string }[] } | null>(null);
+    const [trailerKey, setTrailerKey] = useState<string | null>(null);
+    const [showTrailer, setShowTrailer] = useState(false);
 
     useEffect(() => {
         if (movie) {
-            // Check if mock data already has info
+            // Reset state
+            setCredits(null);
+            setTrailerKey(null);
+            setShowTrailer(false);
+
+            // Fetch Credits
             if (movie.director && movie.cast && movie.cast.length > 0 && typeof movie.cast[0] !== 'string') {
-                // The mock data logic here is a bit tricky since we just changed the type. 
-                // We'll rely on the fact that MOCK_MOVIES is updated.
                 setCredits({ director: movie.director, cast: movie.cast as any });
             } else {
-                setCredits(null); // Reset
                 import("@/lib/actions").then(({ getMovieCreditsAction }) => {
                     getMovieCreditsAction(movie.id).then((data) => {
                         if (data) setCredits(data);
                     });
                 });
             }
+
+            // Fetch Trailer
+            import("@/lib/actions").then(({ getMovieVideosAction }) => {
+                getMovieVideosAction(movie.id).then((key) => {
+                    if (key) setTrailerKey(key);
+                });
+            });
         }
     }, [movie]);
 
@@ -49,23 +60,47 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     exit={{ scale: 0.9, opacity: 0, y: 20 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="relative w-full max-w-2xl bg-gray-900 rounded-2xl overflow-hidden shadow-2xl border border-gray-800 max-h-[90vh] overflow-y-auto"
+                    className="relative w-full max-w-2xl bg-gray-900 rounded-2xl overflow-hidden shadow-2xl border border-gray-800 max-h-[90vh] overflow-y-auto scrollbar-hide"
                 >
                     <button
                         onClick={onClose}
-                        className="absolute top-4 right-4 z-10 p-2 bg-black/50 rounded-full hover:bg-black/70 transition"
+                        className="absolute top-4 right-4 z-20 p-2 bg-black/50 rounded-full hover:bg-black/70 transition"
                     >
                         <X className="text-white" size={24} />
                     </button>
 
-                    <div className="relative h-64 sm:h-80 w-full">
-                        <Image
-                            src={movie.image}
-                            alt={movie.title}
-                            fill
-                            className="object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
+                    <div className="relative h-64 sm:h-80 w-full bg-black group">
+                        {!showTrailer ? (
+                            <>
+                                <Image
+                                    src={movie.image}
+                                    alt={movie.title}
+                                    fill
+                                    className="object-cover"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
+
+                                {trailerKey && (
+                                    <div className="absolute inset-0 flex items-center justify-center z-10">
+                                        <button
+                                            onClick={() => setShowTrailer(true)}
+                                            className="px-6 py-3 bg-red-600/90 text-white rounded-full font-bold flex items-center gap-2 hover:bg-red-600 hover:scale-105 transition-all shadow-lg backdrop-blur-sm"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-play-circle"><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" /></svg>
+                                            Xem Trailer
+                                        </button>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <iframe
+                                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1`}
+                                title="YouTube video player"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                className="w-full h-full border-none"
+                            ></iframe>
+                        )}
                     </div>
 
                     <div className="p-6 sm:p-8">

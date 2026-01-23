@@ -15,3 +15,7 @@ export async function getMoviesByGenreAction(genreId: string): Promise<Movie[]> 
 export async function getMovieCreditsAction(movieId: number) {
     return await import("./tmdb").then(mod => mod.fetchMovieCredits(movieId));
 }
+
+export async function getMovieVideosAction(movieId: number) {
+    return await import("./tmdb").then(mod => mod.fetchMovieVideos(movieId));
+}

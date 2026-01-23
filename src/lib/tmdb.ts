@@ -112,3 +112,33 @@ export async function fetchMovieCredits(movieId: number): Promise<{ director: st
         return null;
     }
 }
+
+export async function fetchMovieVideos(movieId: number): Promise<string | null> {
+    if (!TMDB_API_KEY) return null;
+
+    try {
+        // 1. Try Vietnamese
+        let res = await fetch(
+            `${TMDB_BASE_URL}/movie/${movieId}/videos?api_key=${TMDB_API_KEY}&language=vi-VN`
+        );
+        let data = await res.json();
+
+        // Find Trailer
+        let trailer = data.results?.find((v: any) => v.site === "YouTube" && v.type === "Trailer");
+
+        // 2. Fallback to English if no VN trailer
+        if (!trailer) {
+            res = await fetch(
+                `${TMDB_BASE_URL}/movie/${movieId}/videos?api_key=${TMDB_API_KEY}&language=en-US`
+            );
+            data = await res.json();
+            trailer = data.results?.find((v: any) => v.site === "YouTube" && v.type === "Trailer");
+        }
+
+        return trailer ? trailer.key : null;
+
+    } catch (error) {
+        console.error("Error fetching TMDB detailed videos:", error);
+        return null;
+    }
+}
