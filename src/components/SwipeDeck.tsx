@@ -92,16 +92,15 @@ export function SwipeDeck({ movies }: SwipeDeckProps) {
 
                 {/* Active Card */}
                 <AnimatePresence>
-                    <div onClick={() => setSelectedMovie(currentMovie)}>
-                        <MovieCard
-                            key={currentMovie.id}
-                            movie={currentMovie}
-                            style={{ x, rotate, opacity }}
-                            drag="x"
-                            dragConstraints={{ left: 0, right: 0 }}
-                            onDragEnd={handleDragEnd}
-                        />
-                    </div>
+                    <MovieCard
+                        key={currentMovie.id}
+                        movie={currentMovie}
+                        style={{ x, rotate, opacity }}
+                        drag="x"
+                        dragConstraints={{ left: 0, right: 0 }}
+                        onDragEnd={handleDragEnd}
+                        onTap={() => setSelectedMovie(currentMovie)}
+                    />
                 </AnimatePresence>
             </div>
 

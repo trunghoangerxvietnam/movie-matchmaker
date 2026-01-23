@@ -23,7 +23,8 @@ export function MovieCard({
     drag,
     dragConstraints,
     onDragEnd,
-}: MovieCardProps) {
+    onTap,
+}: MovieCardProps & { onTap?: () => void }) {
     // If style isn't provided (e.g. for the card behind the top one), we use defaults
     // But usually the parent SwipeDeck will provide these for the active card.
 
@@ -33,6 +34,7 @@ export function MovieCard({
             drag={drag}
             dragConstraints={dragConstraints}
             onDragEnd={onDragEnd}
+            onTap={onTap}
             className="absolute h-[600px] w-[350px] cursor-grab rounded-3xl bg-gray-800 shadow-xl overflow-hidden touch-none active:cursor-grabbing border border-gray-700"
             whileTap={{ scale: 1.05 }}
         >

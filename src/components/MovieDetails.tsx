@@ -79,18 +79,6 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                                     className="object-cover"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
-
-                                {trailerKey && (
-                                    <div className="absolute inset-0 flex items-center justify-center z-10">
-                                        <button
-                                            onClick={() => setShowTrailer(true)}
-                                            className="px-6 py-3 bg-red-600/90 text-white rounded-full font-bold flex items-center gap-2 hover:bg-red-600 hover:scale-105 transition-all shadow-lg backdrop-blur-sm"
-                                        >
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-play-circle"><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" /></svg>
-                                            Xem Trailer
-                                        </button>
-                                    </div>
-                                )}
                             </>
                         ) : (
                             <iframe
@@ -124,6 +112,16 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                             </div>
                         </div>
 
+                        {trailerKey && !showTrailer && (
+                            <button
+                                onClick={() => setShowTrailer(true)}
+                                className="w-full sm:w-auto px-6 py-3 mb-6 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-play-circle"><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" /></svg>
+                                Xem Trailer
+                            </button>
+                        )}
+
                         <h3 className="text-xl font-semibold text-white mb-2">Tóm tắt</h3>
                         <p className="text-gray-300 leading-relaxed mb-6">
                             {movie.summary || "Chưa có thông tin tóm tắt cho phim này."}
@@ -138,10 +136,10 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
 
                                 <div>
                                     <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Diễn viên chính</h3>
-                                    <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-4">
                                         {credits.cast.map((actor, idx) => (
-                                            <div key={`${actor.name}-${idx}`} className="flex flex-col items-center min-w-[100px] text-center">
-                                                <div className="relative w-24 h-24 mb-2 overflow-hidden rounded-full border-2 border-gray-800 bg-gray-800">
+                                            <div key={`${actor.name}-${idx}`} className="flex flex-col items-center text-center">
+                                                <div className="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 overflow-hidden rounded-full border-2 border-gray-800 bg-gray-800 shrink-0">
                                                     {actor.image ? (
                                                         <Image
                                                             src={actor.image}
@@ -155,8 +153,8 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                                                         </div>
                                                     )}
                                                 </div>
-                                                <p className="text-white text-sm font-semibold leading-tight mb-0.5 max-w-[120px] truncate">{actor.name}</p>
-                                                <p className="text-gray-500 text-xs max-w-[120px] truncate">{actor.character}</p>
+                                                <p className="text-white text-sm font-semibold leading-tight mb-1">{actor.name}</p>
+                                                <p className="text-gray-500 text-xs">{actor.character}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -170,6 +168,6 @@ export function MovieDetails({ movie, onClose }: MovieDetailsProps) {
                     </div>
                 </motion.div>
             </motion.div>
-        </AnimatePresence>
+        </AnimatePresence >
     );
 }
