@@ -184,8 +184,8 @@ export default function Home() {
               <button
                 onClick={() => setSortBy(prev => prev === 'popularity.desc' ? 'vote_average.desc' : 'popularity.desc')}
                 className={`px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all ${sortBy === 'vote_average.desc'
-                    ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
-                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                  ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20 scale-105'
+                  : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
                   }`}
               >
                 <Star size={14} fill={sortBy === 'vote_average.desc' ? "black" : "none"} />
@@ -201,9 +201,9 @@ export default function Home() {
                     onChange={(e) => setYear(e.target.value ? parseInt(e.target.value) : null)}
                     className="bg-transparent outline-none appearance-none cursor-pointer pr-4 hover:text-white"
                   >
-                    <option value="">Mọi thời đại</option>
+                    <option value="">Năm</option>
                     {years.map(y => (
-                      <option key={y} value={y} className="bg-gray-800 text-white">Năm {y}</option>
+                      <option key={y} value={y} className="bg-gray-800 text-white">{y}</option>
                     ))}
                   </select>
                 </div>
