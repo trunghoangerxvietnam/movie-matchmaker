@@ -53,7 +53,6 @@ export default function Home() {
       });
     });
 
-    // Find genre name with max count
     let maxCount = 0;
     let favGenreName = "";
     Object.entries(genreCounts).forEach(([name, count]) => {
@@ -63,9 +62,18 @@ export default function Home() {
       }
     });
 
-    // Map back to ID
     const genreObj = TMDB_GENRES.find(g => g.name === favGenreName);
     return genreObj ? genreObj.id : null;
+  };
+
+  // Helper to shuffle array (Fisher-Yates)
+  const shuffleArray = (array: Movie[]) => {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
   };
 
   // Load movies (Initial, Filter change, or Search)
@@ -75,22 +83,23 @@ export default function Home() {
       setHasMore(true);
 
       let pageNum = 1;
-      let genreToFetch = selectedGenre?.toString(); // Default to selected filter
+      let genreToFetch = selectedGenre?.toString();
+      let shouldShuffle = false;
 
       // Smart Randomization Logic (Only applies when browsing Popular/Default view)
       if (!debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc') {
-        // 1. Widen the random range (1-20) for more variety
+        // 1. Widen the random range (1-20)
         pageNum = Math.floor(Math.random() * 20) + 1;
+        shouldShuffle = true; // Enable shuffling for discovery mode
 
-        // 2. Personalization: 70% chance to fetch based on favorite genre
+        // 2. Personalization
         const favGenreId = getFavoriteGenreId();
         if (favGenreId && Math.random() < 0.7) {
           console.log("🎯 Smart Recommendation: Prioritizing genre", favGenreId);
           genreToFetch = favGenreId.toString();
         }
       } else {
-        // Normal pagination for other modes
-        pageNum = 1; // Reset to page 1 for specific filters
+        pageNum = 1;
       }
 
       setPage(pageNum);
@@ -98,10 +107,8 @@ export default function Home() {
       let data: Movie[] = [];
       try {
         if (debouncedQuery) {
-          // Search Mode takes priority
           data = await searchMoviesAction(debouncedQuery, 1);
         } else {
-          // Discover Mode
           data = await discoverMoviesAction(
             pageNum,
             sortBy,
@@ -113,7 +120,6 @@ export default function Home() {
         console.error("Failed to fetch movies:", error);
       }
 
-      // Fallback/Empty handling
       if (!data || data.length === 0) {
         if (debouncedQuery) {
           setMovies([]);
@@ -123,9 +129,13 @@ export default function Home() {
           setHasMore(false);
         }
       } else {
-        // Filter out movies already in watchlist
         const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
-        const filteredData = data.filter(m => !watchlistIds.has(m.id));
+        let filteredData = data.filter(m => !watchlistIds.has(m.id));
+
+        // Shuffle the results if in random discovery mode
+        if (shouldShuffle) {
+          filteredData = shuffleArray(filteredData);
+        }
 
         setMovies(filteredData);
       }
@@ -140,13 +150,10 @@ export default function Home() {
     const nextPage = page + 1;
     let newData: Movie[] = [];
 
-    // Determine if we are in "Smart Mode" (no filters) to keep recommending
     const isSmartMode = !debouncedQuery && !selectedGenre && !year && sortBy === 'popularity.desc';
     let genreToFetch = selectedGenre?.toString();
-
     if (isSmartMode) {
       const favGenreId = getFavoriteGenreId();
-      // Maintain the same personalization strategy for load more
       if (favGenreId && Math.random() < 0.7) {
         genreToFetch = favGenreId.toString();
       }
@@ -169,9 +176,15 @@ export default function Home() {
           const existingIds = new Set(prev.map(m => m.id));
           const watchlistIds = new Set(watchlistRef.current.map(m => m.id));
 
-          const uniqueNewMovies = newData.filter(m =>
+          let uniqueNewMovies = newData.filter(m =>
             !existingIds.has(m.id) && !watchlistIds.has(m.id)
           );
+
+          // Shuffle new batch too if in smart mode
+          if (isSmartMode) {
+            uniqueNewMovies = shuffleArray(uniqueNewMovies);
+          }
+
           return [...prev, ...uniqueNewMovies];
         });
         setPage(nextPage);
@@ -188,7 +201,6 @@ export default function Home() {
     setDebouncedQuery("");
   };
 
-  // Generate years for dropdown (Current down to 1980)
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: currentYear - 1979 }, (_, i) => currentYear - i);
 
@@ -253,7 +265,7 @@ export default function Home() {
                     onChange={(e) => setYear(e.target.value ? parseInt(e.target.value) : null)}
                     className="bg-transparent outline-none appearance-none cursor-pointer pr-4 hover:text-white"
                   >
-                    <option value="">Năm</option>
+                    <option value="">Tất cả</option>
                     {years.map(y => (
                       <option key={y} value={y} className="bg-gray-800 text-white">{y}</option>
                     ))}
